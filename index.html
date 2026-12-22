@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class 8 Board Test — Computer Science (20 Marks)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f8;color:#17202a}
+header{background:#14532d;color:#fff;padding:18px;text-align:center}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9}
+main{max-width:920px;margin:16px auto;padding:0 12px 40px}.card{background:#fff;border:1px solid #dde3e8;border-radius:12px;padding:18px;margin:14px 0}
+label{font-weight:600;display:block;margin:10px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #b9c4cc;border-radius:8px;font-size:16px}
+button{background:#15803d;color:#fff;border:0;padding:11px 18px;border-radius:8px;font-size:15px;cursor:pointer;margin:6px 6px 0 0}
+button.alt{background:#334155}button.warn{background:#b91c1c}button:disabled{opacity:.5}
+.roll{font-size:20px;font-weight:700;color:#14532d;background:#dcfce7;padding:10px;border-radius:8px;margin-top:10px;display:none}
+.q{border-left:5px solid #15803d;background:#f8fafc;padding:14px;border-radius:8px;margin:14px 0}.q b{font-size:16px}.marks{float:right;background:#14532d;color:#fff;padding:2px 10px;border-radius:20px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #dde3e8;padding:7px;text-align:left}th{background:#14532d;color:#fff}
+.small{font-size:13px;color:#475569}.ok{color:#15803d;font-weight:700}.hide{display:none}
+.tabs button{background:#e2e8f0;color:#17202a}.tabs button.on{background:#14532d;color:#fff}
+@media(max-width:640px){table{font-size:12px}th,td{padding:5px}}
+</style></head><body>
+<header><h1>Class 8 Board Test — Computer Science</h1><p>4 Questions × 5 Marks = 20 Marks &nbsp;|&nbsp; Reliance English Secondary School</p></header>
+<main>
+<div class="tabs">
+<button id="tabStudent" class="on" onclick="showTab('student')">🧑‍🎓 Student Test</button>
+<button id="tabTeacher" onclick="showTab('teacher')">👨‍🏫 Teacher / Results / Excel</button>
+</div>
+
+<section id="student">
+<div class="card" id="startCard">
+<label>Student Name (type your name)</label>
+<input id="stuName" list="nameList" placeholder="e.g. Ram Kumar Sharma" autocomplete="off" oninput="recognize()">
+<datalist id="nameList"></datalist>
+<div class="roll" id="rollBox"></div>
+<p class="small">Class 8 Indra Bahadur ka 49 students Roll 1–49 order ma preload chhan. Name type garne bittikai correct Roll Number auto aauchha.</p>
+<button onclick="startTest()">▶ Start Test (4 Questions)</button>
+<button class="alt" onclick="downloadExcel()">⬇ Download Excel Anytime</button>
+<h3>Students Queue — kunai pani student lai kunai pani order ma bolauna click gara</h3>
+<div id="queue"></div>
+</div>
+
+<div class="card hide" id="testCard">
+<h2 id="testTitle"></h2><p class="small" id="timer"></p>
+<div id="questions"></div>
+<button onclick="submitTest()">✅ Submit Answers</button>
+</div>
+<div class="card hide" id="doneCard"></div>
+</section>
+
+<section id="teacher" class="hide">
+<div class="card">
+<h2>Add Students One by One</h2>
+<label>Student Name</label><input id="newName" placeholder="Student name lekha" onkeydown="if(event.key==='Enter')addStudent()">
+<label>Roll Number (auto)</label><input id="newRoll" type="number" min="1">
+<button onclick="addStudent()">➕ Add Student</button>
+<button class="alt" onclick="downloadExcel()">⬇ Download Excel Anytime</button>
+<div id="teacherQueue" style="margin-top:10px"></div>
+<hr><h2>Class List Import (dherai ekkai choti)</h2>
+<p class="small">Ek line ma ek student: <b>Roll, Name</b> &nbsp;wa&nbsp; <b>Name</b> matra (roll auto 1,2,3...). Paste garera Save gara.</p>
+<textarea id="classList" rows="8" placeholder="1, Ram Kumar Sharma&#10;2, Sita Devi&#10;Hari Prasad"></textarea>
+<button onclick="saveClassList()">💾 Save Class List</button>
+<span id="listMsg" class="ok"></span>
+</div>
+<div class="card">
+<h2>All Students Result</h2>
+<p class="small">Marks auto-check (keyword) bata aauchha — teacher le table ma marks change garna milchha, total auto update hunchha. Data yahi browser/device ma save hunchha, test sakiepachhi Excel download gara.</p>
+<div style="overflow:auto"><table id="resTable"></table></div>
+<button onclick="downloadExcel()">⬇ Download Excel (.xlsx)</button>
+<button class="alt" onclick="downloadCSV()">⬇ Download CSV</button>
+<button class="warn" onclick="clearResults()">🗑 Clear All Results</button>
+</div>
+</section>
+</main>
+<script>
+// Question bank — simple, easy passable, only provided Class 8 topics:
+// computer basics, hardware/software/OS/memory, MS Word/Excel, number system,
+// network/Internet, ethics & safety, Photoshop, programming/Python.
+const BANK=[
+{ch:"Computer Basics",q:"What is a computer? Write any four uses of a computer in daily life.",k:["machine", "data", "school", "office", "bank", "hospital", "home", "work"]},
+{ch:"Computer Basics",q:"Write the full forms of CPU, RAM, ROM and USB.",k:["central processing unit", "random access memory", "read only memory", "universal serial bus", "cpu", "ram", "rom", "usb"]},
+{ch:"Hardware & Software",q:"What is hardware? Give any four examples of hardware.",k:["touch", "see", "keyboard", "mouse", "monitor", "printer", "cpu", "physical"]},
+{ch:"Hardware & Software",q:"What is software? Give any four examples of software.",k:["program", "windows", "word", "excel", "photoshop", "application", "system", "run"]},
+{ch:"Hardware & Software",q:"Write any four input devices and any four output devices.",k:["keyboard", "mouse", "scanner", "microphone", "monitor", "printer", "speaker", "projector"]},
+{ch:"Hardware & Software",q:"What is an operating system? Write any four examples or functions.",k:["windows", "manage", "hardware", "software", "file", "start", "android", "linux"]},
+{ch:"Memory",q:"What is RAM? Write any four points about RAM.",k:["temporary", "volatile", "memory", "data", "power", "fast", "work", "lose"]},
+{ch:"Memory",q:"What is ROM? Write any four points about ROM.",k:["permanent", "read only", "startup", "boot", "memory", "power", "store", "instruction"]},
+{ch:"MS Word",q:"What is MS Word? Write any four uses of MS Word.",k:["document", "letter", "type", "edit", "save", "print", "format", "table"]},
+{ch:"MS Word",q:"Write the shortcut keys to save, copy, paste and print in MS Word.",k:["ctrl+s", "ctrl+c", "ctrl+v", "ctrl+p", "save", "copy", "paste", "print"]},
+{ch:"MS Word",q:"Write the steps to insert a table in MS Word.",k:["insert", "table", "row", "column", "click", "select", "document", "ok"]},
+{ch:"MS Excel",q:"What is MS Excel? Write any four uses of MS Excel.",k:["spreadsheet", "calculation", "marks", "table", "chart", "data", "formula", "cell"]},
+{ch:"MS Excel",q:"What is a cell in MS Excel? What is a formula? Give one example.",k:["row", "column", "intersection", "formula", "=sum", "calculate", "cell", "example"]},
+{ch:"MS Excel",q:"Write formulas to add, find average, find maximum and find minimum in MS Excel.",k:["sum", "average", "max", "min", "formula", "cell", "range", "="]},
+{ch:"Number System",q:"What is binary number system? Write any four points about it.",k:["0", "1", "base 2", "computer", "digit", "binary", "two", "number"]},
+{ch:"Number System",q:"Convert decimal number 10 into binary. Show simple steps.",k:["1010", "divide", "2", "remainder", "binary", "10", "steps", "answer"]},
+{ch:"Number System",q:"Convert binary number 1010 into decimal. Show simple steps.",k:["10", "8", "2", "power", "add", "decimal", "1010", "answer"]},
+{ch:"Number System",q:"Write the base of binary, decimal, octal and hexadecimal number systems.",k:["2", "10", "8", "16", "binary", "decimal", "octal", "hexadecimal"]},
+{ch:"Computer Network",q:"What is a computer network? Write any four advantages of a network.",k:["connect", "share", "file", "printer", "internet", "communication", "computer", "data"]},
+{ch:"Computer Network",q:"What is the Internet? Write any four uses of the Internet.",k:["worldwide", "network", "email", "study", "video", "information", "communication", "online"]},
+{ch:"Computer Network",q:"Write the full forms of LAN, WAN, ISP and Wi-Fi.",k:["local area network", "wide area network", "internet service provider", "wireless fidelity", "lan", "wan", "isp", "wi-fi"]},
+{ch:"Computer Network",q:"What are a router and a modem? Write their simple uses.",k:["router", "modem", "internet", "connect", "network", "home", "school", "data"]},
+{ch:"Ethics & Safety",q:"Write any four good rules to stay safe on the Internet.",k:["password", "personal", "stranger", "safe", "privacy", "link", "share", "think"]},
+{ch:"Ethics & Safety",q:"What is a computer virus? Write any four ways to protect a computer.",k:["harmful", "antivirus", "scan", "download", "pen drive", "update", "protect", "damage"]},
+{ch:"Ethics & Safety",q:"What is phishing? Write any four ways to identify a fake message.",k:["fake", "link", "password", "bank", "check", "message", "steal", "careful"]},
+{ch:"Photoshop",q:"What is Photoshop? Write any four uses of Photoshop.",k:["photo", "edit", "poster", "design", "image", "color", "text", "layer"]},
+{ch:"Photoshop",q:"What is a layer in Photoshop? Why are layers useful?",k:["layer", "separate", "edit", "image", "text", "background", "easy", "change"]},
+{ch:"Programming",q:"What is a programming language? Give any four examples.",k:["python", "java", "c", "instruction", "computer", "program", "language", "code"]},
+{ch:"Programming / Python",q:"What is Python? Write a simple Python program to print your name.",k:["print", "name", "python", "program", "output", "code", "simple", "language"]},
+{ch:"Programming / Python",q:"What is a variable in Python? Give a simple example.",k:["variable", "store", "value", "name", "age", "=", "data", "example"]},
+{ch:"Programming / Python",q:"Write a Python program to add two numbers 5 and 3 and print the answer.",k:["print", "5", "3", "8", "+", "add", "python", "answer"]},
+{ch:"Programming / Python",q:"What is an algorithm? Write simple steps to make a cup of tea or add two numbers.",k:["step", "algorithm", "start", "input", "add", "output", "stop", "order"]}
+];
+const $=id=>document.getElementById(id);
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+// Class 8 Indra Bahadur section: 49 students in provided list order, Roll 1-49.
+const DEFAULT_STUDENTS=[
+"Aaman Luitel",
+"Aayush Karki",
+"Aayush Tamang",
+"Aayush Thapa",
+"Akash Khadka",
+"Amit Rai",
+"Ankit Luitel",
+"Ansh Bhattarai",
+"Arpan Luitel",
+"Asim Pokharel",
+"Biraj Budhathoki",
+"Detly Rai",
+"Dipen Katuwal",
+"Guras Tamang",
+"Hejong Rai",
+"Idha Bhandari",
+"Imsom Limbu",
+"Ishan Rai",
+"Isshani Limbu",
+"Jasmine Dhamala",
+"Jesika Shrestha",
+"Jigmi Rai",
+"Joel Baraili",
+"John Limbu",
+"Kason Shrestha",
+"Krishma Rai",
+"Kristella Sunuwar",
+"Kritisha Karki",
+"Markush Rai",
+"Melina Dahal",
+"Miksen Limbu",
+"Mingso Lawati",
+"Neshma Tamang",
+"Newon Rai",
+"Nikson Rai",
+"Nischal Shrestha",
+"Niush Rai",
+"Prajwal Katuwal",
+"Pranish Rijal",
+"Raison Rai",
+"Reman Rai",
+"Rihang Rai",
+"Rohan Niroula",
+"Saraswati Nembang",
+"Somiya Rai",
+"Suhana Shrestha",
+"Sumahang Rai",
+"Sumnima Rai",
+"Yamuna Basnet"
+].map((name,i)=>({roll:i+1,name}));
+const byRoll=(a,b)=>(+a.roll||0)-(+b.roll||0);
+let students=JSON.parse(localStorage.getItem('c8_students')||'[]'); // {roll,name}
+let results=JSON.parse(localStorage.getItem('c8_results')||'[]');
+let current=null,timerInt=null,seconds=0;
+
+function migrateRolls(){
+ const canonical=new Map(DEFAULT_STUDENTS.map(s=>[norm(s.name),s]));
+ const merged=new Map(DEFAULT_STUDENTS.map(s=>[norm(s.name),{...s}]));
+ let nextRoll=DEFAULT_STUDENTS.length+1;
+ // Keep any extra students already saved, without letting them take a confirmed Roll 1-38.
+ for(const s of students){
+  const key=norm(s.name); if(!key||merged.has(key))continue;
+  let roll=+s.roll||nextRoll;
+  if(roll<=DEFAULT_STUDENTS.length||[...merged.values()].some(x=>x.roll===roll))roll=nextRoll;
+  merged.set(key,{roll,name:String(s.name).trim()}); nextRoll=Math.max(nextRoll,roll+1);
+ }
+ students=[...merged.values()].sort(byRoll);
+ // Correct saved results by student name; never delete a result during migration.
+ results=results.map(r=>{
+  const found=canonical.get(norm(r.name))||students.find(s=>norm(s.name)===norm(r.name));
+  return found?{...r,roll:found.roll,name:found.name}:r;
+ }).sort(byRoll);
+ localStorage.setItem('c8_roll_migration_v1','1');
+}
+if(localStorage.getItem('c8_roll_migration_v1')!=='1')migrateRolls();
+students.sort(byRoll);results.sort(byRoll);
+
+function saveAll(){students.sort(byRoll);results.sort(byRoll);localStorage.setItem('c8_students',JSON.stringify(students));localStorage.setItem('c8_results',JSON.stringify(results));}
+function refreshNames(){students.sort(byRoll);$('nameList').innerHTML=students.map(s=>`<option value="${s.name}">`).join('');
+ $('classList').value=students.map(s=>s.roll+', '+s.name).join('\n');}
+function showTab(t){$('student').classList.toggle('hide',t!=='student');$('teacher').classList.toggle('hide',t!=='teacher');
+ $('tabStudent').classList.toggle('on',t==='student');$('tabTeacher').classList.toggle('on',t==='teacher');if(t==='teacher')renderResults();}
+
+
+function doneRolls(){return new Set(results.map(r=>r.roll));}
+function renderQueue(){
+ students.sort(byRoll);
+ const done=doneRolls();
+ const chip=s=>`<button class="${done.has(s.roll)?'alt':''}" style="margin:4px" onclick="callStudent(${s.roll})">${done.has(s.roll)?'✅':'⏳'} Roll ${s.roll} — ${s.name}</button>`;
+ $('queue').innerHTML=students.length?students.map(chip).join(''):'<p class="small">Teacher tab bata students one by one add gara, wa name type gara.</p>';
+ const tq=$('teacherQueue');if(tq)tq.innerHTML=students.map(s=>`<div style="padding:6px;border-bottom:1px solid #eee"><b>Roll ${s.roll}</b> — ${s.name} ${done.has(s.roll)?'✅ Done':'⏳ Pending'} <button style="padding:3px 10px" onclick="callStudent(${s.roll})">📣 Call</button> <button class="warn" style="padding:3px 10px" onclick="delStudent(${s.roll})">✕</button></div>`).join('');
+ const nr=$('newRoll');if(nr&&document.activeElement!==nr)nr.value=students.length?Math.max(...students.map(s=>+s.roll||0))+1:1;
+}
+function addStudent(){
+ const name=$('newName').value.trim();if(!name){alert('Name lekha');return;}
+ const existing=students.find(s=>norm(s.name)===norm(name));
+ if(existing){alert(existing.name+' already Roll '+existing.roll+' ma chha');$('newName').value='';return;}
+ let roll=+$('newRoll').value||(students.length?Math.max(...students.map(s=>+s.roll||0))+1:1);
+ if(students.some(s=>s.roll===roll))roll=Math.max(...students.map(s=>+s.roll||0))+1;
+ students.push({roll,name});students.sort(byRoll);saveAll();refreshNames();renderQueue();
+ $('newName').value='';$('newName').focus();
+}
+function delStudent(roll){if(confirm('Roll '+roll+' delete garne?')){students=students.filter(s=>s.roll!==roll);saveAll();refreshNames();renderQueue();}}
+function callStudent(roll){
+ const s=students.find(x=>x.roll===roll);if(!s)return;
+ showTab('student');$('doneCard').classList.add('hide');$('testCard').classList.add('hide');$('startCard').classList.remove('hide');
+ $('stuName').value=s.name;recognize();window.scrollTo(0,0);
+}
+function nextPending(){
+ const done=doneRolls();return students.find(s=>!done.has(s.roll))||null;
+}
+function recognize(){
+ const name=$('stuName').value.trim(),box=$('rollBox');
+ if(!name){box.style.display='none';return null;}
+ let found=students.find(s=>norm(s.name)===norm(name));
+ if(!found){const p=students.filter(s=>norm(s.name).startsWith(norm(name))||norm(name).startsWith(norm(s.name)));
+   if(p.length===1)found=p[0];}
+ box.style.display='block';
+ if(found){box.textContent='✅ Roll Number: '+found.roll+'  —  '+found.name;return found;}
+ const next=students.length?Math.max(...students.map(s=>+s.roll||0))+1:1;
+ box.textContent='🆕 New student — Roll Number auto: '+next;return{roll:next,name,isNew:true};
+}
+function saveClassList(){
+ const lines=$('classList').value.split('\n').map(l=>l.trim()).filter(Boolean);let out=[],auto=1;
+ lines.forEach(l=>{const m=l.match(/^(\d+)\s*[,.\-)]\s*(.+)$/);
+   if(m){out.push({roll:+m[1],name:m[2].trim()});auto=Math.max(auto,+m[1]+1);}
+   else out.push({roll:auto++,name:l});});
+ students=out.sort(byRoll);saveAll();refreshNames();$('listMsg').textContent=' Saved '+students.length+' students ✔';renderQueue();
+}
+function startTest(){
+ const name=$('stuName').value.trim();if(!name){alert('Pahila name lekha');return;}
+ let stu=recognize();
+ if(stu.isNew){students.push({roll:stu.roll,name});saveAll();refreshNames();}
+ // 4 questions, different chapters, random
+ const shuffled=[...BANK].sort(()=>Math.random()-.5),picked=[],used=new Set();
+ for(const q of shuffled){if(picked.length<4&&!used.has(q.ch)){picked.push(q);used.add(q.ch);}}
+ current={roll:stu.roll,name:stu.name||name,qs:picked,start:Date.now()};
+ seconds=0;$('startCard').classList.add('hide');$('doneCard').classList.add('hide');$('testCard').classList.remove('hide');
+ $('testTitle').textContent='Roll '+current.roll+' — '+current.name+'  |  Full Marks: 20';
+ $('questions').innerHTML=picked.map((q,i)=>`<div class="q"><span class="marks">5 Marks</span><b>Q${i+1}. [${q.ch}]</b><p>${q.q}</p><textarea id="ans${i}" rows="5" placeholder="Write your answer here..."></textarea></div>`).join('');
+ clearInterval(timerInt);timerInt=setInterval(()=>{seconds++;$('timer').textContent='⏱ Time: '+Math.floor(seconds/60)+' min '+(seconds%60)+' sec';},1000);
+ window.scrollTo(0,0);
+}
+function autoMark(ans,keys){const a=norm(ans);if(!a)return 0;
+ const hit=keys.filter(k=>a.includes(k.toLowerCase())).length;
+ let m=Math.round(hit/keys.length*5);if(a.length>80&&m<5)m=Math.min(5,m+1);return Math.max(0,Math.min(5,m));}
+function submitTest(){
+ if(!current)return;clearInterval(timerInt);
+ const answers=current.qs.map((q,i)=>$('ans'+i).value.trim());
+ if(answers.every(a=>!a)){alert('Kamti ma euta answer lekha');return;}
+ const marks=current.qs.map((q,i)=>autoMark(answers[i],q.k));
+ const total=marks.reduce((a,b)=>a+b,0);
+ const rec={roll:current.roll,name:current.name,date:new Date().toLocaleString(),
+   q:current.qs.map(x=>x.q),a:answers,m:marks,total,time:Math.floor(seconds/60)+'m '+(seconds%60)+'s'};
+ results.push(rec);saveAll();renderQueue();
+ $('testCard').classList.add('hide');$('doneCard').classList.remove('hide');
+ $('doneCard').innerHTML=`<h2>✅ Submitted!</h2><p><b>Roll ${rec.roll} — ${rec.name}</b></p>
+ <p>Auto-check marks: Q1 ${marks[0]}/5, Q2 ${marks[1]}/5, Q3 ${marks[2]}/5, Q4 ${marks[3]}/5</p>
+ <p style="font-size:22px"><b>Total: ${total} / 20</b></p>
+ <p class="small">Final marks teacher le check garera change garna sakchha. Result save bhayo ✔</p>
+ <button onclick="nextStudent()">▶ Next Student (auto)</button>
+ <button class="alt" onclick="downloadExcel()">⬇ Download Excel Now</button>
+ <p class="small">${nextPending()?'Next in order: Roll '+nextPending().roll+' — '+nextPending().name:'Sabai students sakiyo 🎉 Excel download gara.'}</p>`;
+ current=null;
+}
+function nextStudent(){
+ $('doneCard').classList.add('hide');$('startCard').classList.remove('hide');
+ const nxt=nextPending();
+ if(nxt){$('stuName').value=nxt.name;recognize();}
+ else{$('stuName').value='';$('rollBox').style.display='none';}
+ renderQueue();window.scrollTo(0,0);
+}
+function renderResults(){
+ results.sort(byRoll);
+ const t=$('resTable');
+ if(!results.length){t.innerHTML='<tr><td>No result yet. Student test sakepachhi yaha aauchha.</td></tr>';return;}
+ t.innerHTML='<tr><th>S.N.</th><th>Roll</th><th>Name</th><th>Q1/5</th><th>Q2/5</th><th>Q3/5</th><th>Q4/5</th><th>Total/20</th><th>Date</th><th></th></tr>'+
+ results.map((r,i)=>`<tr><td>${i+1}</td><td>${r.roll}</td><td>${r.name}</td>${
+   r.m.map((m,j)=>`<td><input type="number" min="0" max="5" value="${m}" style="width:52px;padding:4px" onchange="editMark(${i},${j},this.value)"></td>`).join('')
+ }<td><b>${r.total}</b></td><td>${r.date}</td><td><button class="warn" style="padding:4px 8px" onclick="delResult(${i})">✕</button></td></tr>`).join('');
+}
+function editMark(i,j,v){results[i].m[j]=Math.max(0,Math.min(5,+v||0));results[i].total=results[i].m.reduce((a,b)=>a+b,0);saveAll();renderResults();}
+function delResult(i){if(confirm('Yo result delete garne?')){results.splice(i,1);saveAll();renderResults();}}
+function clearResults(){if(confirm('Sabai result delete garne? Excel download gareko chha?')){results=[];saveAll();renderResults();}}
+function rows(){return [...results].sort(byRoll).map((r,i)=>({'S.N.':i+1,'Roll Number':r.roll,'Student Name':r.name,
+ 'Q1 Question':r.q[0],'Q1 Answer':r.a[0],'Q1 Marks (5)':r.m[0],
+ 'Q2 Question':r.q[1],'Q2 Answer':r.a[1],'Q2 Marks (5)':r.m[1],
+ 'Q3 Question':r.q[2],'Q3 Answer':r.a[2],'Q3 Marks (5)':r.m[2],
+ 'Q4 Question':r.q[3],'Q4 Answer':r.a[3],'Q4 Marks (5)':r.m[3],
+ 'Total Marks (20)':r.total,'Time Taken':r.time,'Date':r.date}));}
+function downloadExcel(){
+ if(!results.length){alert('Result chhaina');return;}
+ if(window.XLSX){const ws=XLSX.utils.json_to_sheet(rows());
+   ws['!cols']=[{wch:6},{wch:12},{wch:24},{wch:40},{wch:40},{wch:11},{wch:40},{wch:40},{wch:11},{wch:40},{wch:40},{wch:11},{wch:40},{wch:40},{wch:11},{wch:14},{wch:11},{wch:20}];
+   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Class 8 Board Test');
+   XLSX.writeFile(wb,'Class8-Board-Test-Results.xlsx');}
+ else downloadCSV();
+}
+function downloadCSV(){
+ if(!results.length){alert('Result chhaina');return;}
+ const r=rows(),head=Object.keys(r[0]);
+ const csv='\ufeff'+head.join(',')+'\n'+r.map(o=>head.map(h=>'"'+String(o[h]??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='Class8-Board-Test-Results.csv';a.click();
+}
+saveAll();refreshNames();renderQueue();
+</script></body></html>
